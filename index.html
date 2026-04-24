@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complaint & Grievance Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #2a2a3e;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --accent3: #43e97b;
+      --text: #e8e8f0;
+      --muted: #6b6b8a;
+      --pending: #ffb347;
+      --resolved: #43e97b;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius: 14px;
+      --shadow: 0 8px 32px rgba(108,99,255,0.12);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 48px; padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 16px;
+    }
+    .logo { display: flex; align-items: center; gap: 14px; }
+    .logo-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .logo h1 { font-family: var(--font-head); font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+    .logo p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .stats-row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-size: 0.82rem;
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-head); font-weight: 600;
+    }
+    .stat-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-all  { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .dot-pend { background: var(--pending); box-shadow: 0 0 6px var(--pending); }
+    .dot-res  { background: var(--resolved); box-shadow: 0 0 6px var(--resolved); }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 4px; margin-bottom: 32px; background: var(--surface); border-radius: 12px; padding: 4px; width: fit-content; }
+    .tab {
+      padding: 10px 24px; border-radius: 9px; border: none; cursor: pointer;
+      font-family: var(--font-head); font-size: 0.88rem; font-weight: 600;
+      color: var(--muted); background: transparent; transition: all 0.2s;
+    }
+    .tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(108,99,255,0.4); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* Search bar */
+    .search-wrap { position: relative; margin-bottom: 28px; }
+    .search-wrap input {
+      width: 100%; padding: 14px 18px 14px 48px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-family: var(--font-body); font-size: 0.95rem;
+      outline: none; transition: border 0.2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap input::placeholder { color: var(--muted); }
+    .search-icon { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--muted); }
+
+    /* Form card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+    .card-title { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .card-title span { font-size: 18px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 0.8rem; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .field input, .field textarea, .field select {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; color: var(--text);
+      font-family: var(--font-body); font-size: 0.92rem;
+      outline: none; transition: border 0.2s; resize: none;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+    .field input::placeholder, .field textarea::placeholder { color: var(--muted); }
+    .field select option { background: var(--surface2); }
+
+    .btn {
+      padding: 12px 28px; border-radius: 10px; border: none; cursor: pointer;
+      font-family: var(--font-head); font-size: 0.9rem; font-weight: 700;
+      transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(108,99,255,0.4); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,99,255,0.55); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-danger { background: rgba(255,101,132,0.15); color: var(--accent2); border: 1px solid rgba(255,101,132,0.3); }
+    .btn-danger:hover { background: rgba(255,101,132,0.25); }
+    .btn-success { background: rgba(67,233,123,0.15); color: var(--resolved); border: 1px solid rgba(67,233,123,0.3); font-size: 0.8rem; padding: 8px 16px; }
+    .btn-success:hover { background: rgba(67,233,123,0.25); }
+    .btn-success:disabled { opacity: 0.4; cursor: default; }
+
+    /* Complaint list */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-family: var(--font-head); font-size: 1rem; }
+
+    .complaint-list { display: flex; flex-direction: column; gap: 14px; }
+    .complaint-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: start;
+      transition: border-color 0.2s, transform 0.15s;
+      animation: fadeIn 0.3s ease;
+    }
+    .complaint-item:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .complaint-item.resolved { border-left: 3px solid var(--resolved); }
+    .complaint-item.pending  { border-left: 3px solid var(--pending); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .complaint-id {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-head); font-size: 0.75rem; font-weight: 700;
+      color: var(--accent); flex-shrink: 0;
+    }
+    .complaint-body { min-width: 0; }
+    .complaint-name { font-family: var(--font-head); font-weight: 700; font-size: 0.97rem; margin-bottom: 4px; }
+    .complaint-issue { font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .complaint-category { font-size: 0.75rem; color: var(--muted); background: var(--surface2); padding: 3px 10px; border-radius: 20px; display: inline-block; }
+
+    .complaint-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+    .status-badge {
+      font-size: 0.73rem; font-weight: 700; font-family: var(--font-head);
+      padding: 4px 12px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .status-pending  { background: rgba(255,179,71,0.15); color: var(--pending); }
+    .status-resolved { background: rgba(67,233,123,0.15); color: var(--resolved); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 30px; right: 30px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-left: 4px solid var(--accent3);
+      padding: 14px 20px; border-radius: 12px;
+      font-family: var(--font-head); font-size: 0.88rem; font-weight: 600;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      animation: slideIn 0.3s ease;
+      z-index: 999; max-width: 300px;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 32px; max-width: 500px; width: 100%;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+    }
+    .modal h3 { font-family: var(--font-head); font-size: 1.2rem; font-weight: 800; margin-bottom: 8px; }
+    .modal p { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; line-height: 1.6; }
+    .modal-detail { background: var(--surface2); border-radius: 10px; padding: 14px; margin-bottom: 20px; }
+    .modal-detail div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.87rem; }
+    .modal-detail div:last-child { border-bottom: none; }
+    .modal-detail span:first-child { color: var(--muted); }
+    .modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 10px 22px; border-radius: 10px; cursor: pointer; font-family: var(--font-head); font-weight: 600; font-size: 0.88rem; transition: all 0.2s; }
+    .btn-outline:hover { border-color: var(--text); }
+
+    .filter-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-btn { padding: 7px 18px; border-radius: 30px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-family: var(--font-head); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .filter-btn:hover:not(.active) { color: var(--text); border-color: var(--text); }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const CATEGORIES = ["WiFi / Network", "Electricity", "Water Supply", "Maintenance", "Security", "Academics", "Administration", "Other"];
+
+let nextId = 1;
+
+function App() {
+  const [complaints, setComplaints] = useState([
+    { id: nextId++, name: "Shakti", issue: "WiFi not working in Block B", category: "WiFi / Network", status: "Resolved", date: "2025-04-10" },
+    { id: nextId++, name: "Priya Sharma", issue: "Water leakage on 3rd floor", category: "Water Supply", status: "Pending", date: "2025-04-18" },
+  ]);
+  const [tab, setTab] = useState("view");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [toast, setToast] = useState(null);
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({ name: "", issue: "", category: CATEGORIES[0] });
+  const [searchId, setSearchId] = useState("");
+  const [searchResult, setSearchResult] = useState(null);
+  const toastTimer = useRef(null);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  };
+
+  const addComplaint = () => {
+    if (!form.name.trim() || !form.issue.trim()) { showToast("⚠️ Please fill all fields"); return; }
+    const c = { id: nextId++, ...form, status: "Pending", date: new Date().toISOString().split("T")[0] };
+    setComplaints(prev => [c, ...prev]);
+    setForm({ name: "", issue: "", category: CATEGORIES[0] });
+    showToast("✅ Complaint #" + c.id + " added successfully!");
+    setTab("view");
+  };
+
+  const resolveComplaint = (id) => {
+    setComplaints(prev => prev.map(c => c.id === id ? { ...c, status: "Resolved" } : c));
+    setModal(null);
+    showToast("🎉 Complaint #" + id + " resolved!");
+  };
+
+  const deleteComplaint = (id) => {
+    setComplaints(prev => prev.filter(c => c.id !== id));
+    setModal(null);
+    showToast("🗑️ Complaint #" + id + " deleted");
+  };
+
+  const handleSearch = () => {
+    const id = parseInt(searchId);
+    if (!id) { showToast("⚠️ Enter a valid ID"); return; }
+    const found = complaints.find(c => c.id === id);
+    setSearchResult(found || "not_found");
+  };
+
+  const filtered = complaints.filter(c => {
+    const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) || c.issue.toLowerCase().includes(search.toLowerCase());
+    const matchFilter = filter === "All" || c.status === filter;
+    return matchSearch && matchFilter;
+  });
+
+  const totalCount = complaints.length;
+  const pendingCount = complaints.filter(c => c.status === "Pending").length;
+  const resolvedCount = complaints.filter(c => c.status === "Resolved").length;
+
+  return (
+    <div className="app">
+      <header>
+        <div className="logo">
+          <div className="logo-icon">📋</div>
+          <div>
+            <h1>Complaint & Grievance<br/>Management System</h1>
+            <p>Student: Shaktisingh Girase</p>
+          </div>
+        </div>
+        <div className="stats-row">
+          <div className="stat-chip"><span className="dot dot-all"></span> Total: {totalCount}</div>
+          <div className="stat-chip"><span className="dot dot-pend"></span> Pending: {pendingCount}</div>
+          <div className="stat-chip"><span className="dot dot-res"></span> Resolved: {resolvedCount}</div>
+        </div>
+      </header>
+
+      <div className="tabs">
+        {["view","add","search"].map(t => (
+          <button key={t} className={"tab" + (tab === t ? " active" : "")} onClick={() => setTab(t)}>
+            {{ view: "📋 All Complaints", add: "➕ Add Complaint", search: "🔍 Search by ID" }[t]}
+          </button>
+        ))}
+      </div>
+
+      {/* ADD COMPLAINT */}
+      {tab === "add" && (
+        <div className="card">
+          <div className="card-title"><span>📝</span> New Complaint</div>
+          <div className="form-row">
+            <div className="field">
+              <label>Name</label>
+              <input placeholder="Full name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+            </div>
+            <div className="field">
+              <label>Category</label>
+              <select value={form.category} onChange={e => setForm({...form, category: e.target.value})}>
+                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label>Describe the issue</label>
+            <textarea rows={4} placeholder="Describe the complaint in detail..." value={form.issue} onChange={e => setForm({...form, issue: e.target.value})} />
+          </div>
+          <button className="btn btn-primary" onClick={addComplaint}>➕ Submit Complaint</button>
+        </div>
+      )}
+
+      {/* SEARCH */}
+      {tab === "search" && (
+        <div className="card">
+          <div className="card-title"><span>🔍</span> Search by Complaint ID</div>
+          <div style={{display:"flex", gap:12, marginBottom:20}}>
+            <div className="field" style={{flex:1, marginBottom:0}}>
+              <input placeholder="Enter Complaint ID (e.g. 1)" value={searchId} onChange={e => setSearchId(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSearch()} />
+            </div>
+            <button className="btn btn-primary" onClick={handleSearch} style={{alignSelf:"flex-end"}}>Search</button>
+          </div>
+          {searchResult === "not_found" && (
+            <div className="empty-state"><div className="icon">❌</div><p>No complaint found with that ID</p></div>
+          )}
+          {searchResult && searchResult !== "not_found" && (
+            <ComplaintCard c={searchResult} onView={setModal} />
+          )}
+        </div>
+      )}
+
+      {/* VIEW ALL */}
+      {tab === "view" && (
+        <>
+          <div className="search-wrap">
+            <span className="search-icon">🔎</span>
+            <input placeholder="Search by name or issue..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          <div className="filter-row">
+            {["All","Pending","Resolved"].map(f => (
+              <button key={f} className={"filter-btn" + (filter === f ? " active" : "")} onClick={() => setFilter(f)}>{f}</button>
+            ))}
+          </div>
+          {filtered.length === 0 ? (
+            <div className="empty-state"><div className="icon">📭</div><p>No complaints found</p></div>
+          ) : (
+            <div className="complaint-list">
+              {filtered.map(c => <ComplaintCard key={c.id} c={c} onView={setModal} />)}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* MODAL */}
+      {modal && (
+        <div className="modal-overlay" onClick={() => setModal(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <h3>Complaint Details</h3>
+            <div className="modal-detail">
+              <div><span>ID</span><span>#{modal.id}</span></div>
+              <div><span>Name</span><span>{modal.name}</span></div>
+              <div><span>Category</span><span>{modal.category}</span></div>
+              <div><span>Date</span><span>{modal.date}</span></div>
+              <div><span>Status</span><span className={"status-badge status-" + modal.status.toLowerCase()}>{modal.status}</span></div>
+            </div>
+            <p>{modal.issue}</p>
+            <div className="modal-actions">
+              <button className="btn-outline" onClick={() => setModal(null)}>Close</button>
+              <button className="btn btn-success" disabled={modal.status === "Resolved"} onClick={() => resolveComplaint(modal.id)}>
+                {modal.status === "Resolved" ? "✅ Resolved" : "✔ Mark Resolved"}
+              </button>
+              <button className="btn btn-danger" onClick={() => deleteComplaint(modal.id)}>🗑 Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function ComplaintCard({ c, onView }) {
+  return (
+    <div className={"complaint-item " + c.status.toLowerCase()} onClick={() => onView(c)} style={{cursor:"pointer"}}>
+      <div className="complaint-id">#{c.id}</div>
+      <div className="complaint-body">
+        <div className="complaint-name">{c.name}</div>
+        <div className="complaint-issue">{c.issue}</div>
+        <span className="complaint-category">{c.category}</span>
+      </div>
+      <div className="complaint-actions">
+        <span className={"status-badge status-" + c.status.toLowerCase()}>{c.status}</span>
+        <small style={{color:"var(--muted)", fontSize:"0.75rem"}}>{c.date}</small>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
